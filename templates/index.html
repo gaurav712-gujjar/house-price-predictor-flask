@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeVal — House Price Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─── Reset & Variables ─── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:       #08090a;
+  --surface:  #0f1115;
+  --card:     #13161c;
+  --border:   #1e2330;
+  --border2:  #252b3a;
+  --gold:     #c9a84c;
+  --gold2:    #e8c96e;
+  --goldglow: rgba(201,168,76,0.15);
+  --text:     #eceef2;
+  --muted:    #6b7385;
+  --muted2:   #9aa0b2;
+  --accent:   #3d7fff;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  font-family: 'Outfit', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── Animated background ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% -10%, rgba(201,168,76,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 110%, rgba(61,127,255,.05) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(201,168,76,.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: bgPulse 10s ease-in-out infinite alternate;
+}
+
+@keyframes bgPulse {
+  from { opacity: .7; }
+  to   { opacity: 1; }
+}
+
+/* ─── Grid overlay ─── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(201,168,76,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,168,76,.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Navbar ─── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 68px;
+  padding: 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(8,9,10,.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  animation: slideDown .6s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.logo span { color: var(--gold); }
+
+.nav-right { display: flex; align-items: center; gap: 24px; }
+
+.nav-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--goldglow);
+  border: 1px solid rgba(201,168,76,.25);
+  color: var(--gold2);
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.nav-tag::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--gold);
+  border-radius: 50%;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50%      { opacity: .3; }
+}
+
+.nav-links { display: flex; gap: 28px; }
+.nav-links a {
+  color: var(--muted2);
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 500;
+  transition: color .2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -3px; left: 0;
+  width: 0; height: 1px;
+  background: var(--gold);
+  transition: width .3s;
+}
+.nav-links a:hover { color: var(--gold2); }
+.nav-links a:hover::after { width: 100%; }
+
+/* ─── Hero ─── */
+.hero {
+  position: relative;
+  z-index: 1;
+  padding: 80px 48px 64px;
+  text-align: center;
+  animation: fadeUp .8s .2s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes fadeUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+.hero-eyebrow span {
+  width: 28px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.hero-eyebrow span:last-child {
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.hero h1 em {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.hero-sub {
+  color: var(--muted2);
+  font-size: .95rem;
+  font-weight: 300;
+  letter-spacing: .01em;
+}
+
+/* ─── Stats bar ─── */
+.stats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  max-width: 600px;
+  margin: 0 auto 56px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card);
+  animation: fadeUp .8s .4s cubic-bezier(.22,1,.36,1) both;
+}
+
+.stat {
+  flex: 1;
+  padding: 18px 24px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child { border-right: none; }
+.stat-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  color: var(--gold2);
+}
+.stat-label {
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ─── Main form wrapper ─── */
+.form-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+  animation: fadeUp .8s .5s cubic-bezier(.22,1,.36,1) both;
+}
+
+/* ─── Card ─── */
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(201,168,76,.04),
+    0 24px 64px rgba(0,0,0,.5),
+    0 0 80px rgba(201,168,76,.04);
+  transition: box-shadow .4s;
+}
+.card:hover {
+  box-shadow:
+    0 0 0 1px rgba(201,168,76,.08),
+    0 32px 80px rgba(0,0,0,.6),
+    0 0 100px rgba(201,168,76,.07);
+}
+
+/* ─── Section header ─── */
+.sec-head {
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(90deg, rgba(201,168,76,.08), transparent);
+  border-bottom: 1px solid var(--border);
+}
+.sec-icon {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: var(--goldglow);
+  border: 1px solid rgba(201,168,76,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .9rem;
+}
+.sec-title {
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.sec-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201,168,76,.2), transparent);
+}
+
+/* ─── Grid ─── */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+
+.field {
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  transition: background .2s;
+  position: relative;
+}
+.field:hover { background: rgba(201,168,76,.02); }
+.field:nth-child(3n) { border-right: none; }
+.field:last-child { border-bottom: none; }
+
+/* Remove bottom border for last row */
+.grid .field:nth-last-child(-n+3) { border-bottom: none; }
+
+label {
+  display: block;
+  font-size: .63rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+
+input[type=number], select {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-family: 'Outfit', sans-serif;
+  font-size: .9rem;
+  color: var(--text);
+  outline: none;
+  -webkit-appearance: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+select { cursor: pointer; }
+select option { background: var(--card); }
+
+input:focus, select:focus {
+  border-color: var(--gold);
+  background: rgba(201,168,76,.04);
+  box-shadow: 0 0 0 3px rgba(201,168,76,.1);
+}
+
+.hint {
+  font-size: .62rem;
+  color: var(--muted);
+  margin-top: 5px;
+  letter-spacing: .02em;
+}
+
+/* ─── Toggle buttons ─── */
+.tog { display: flex; gap: 5px; }
+.tog input[type=radio] { display: none; }
+
+.tog label {
+  flex: 1;
+  text-align: center;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--muted2);
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 9px 4px;
+  cursor: pointer;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  transition: all .2s cubic-bezier(.22,1,.36,1);
+}
+
+.tog input:checked + label {
+  background: var(--goldglow);
+  border-color: var(--gold);
+  color: var(--gold2);
+  box-shadow: 0 0 12px rgba(201,168,76,.15);
+}
+
+.tog label:hover:not(.tog input:checked + label) {
+  border-color: rgba(201,168,76,.4);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+/* ─── Submit bar ─── */
+.submit-bar {
+  padding: 28px 32px;
+  background: linear-gradient(135deg, rgba(201,168,76,.06), rgba(201,168,76,.02));
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--gold), #a07828);
+  color: #08090a;
+  border: none;
+  padding: 14px 44px;
+  font-family: 'Outfit', sans-serif;
+  font-size: .95rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  letter-spacing: .02em;
+  box-shadow: 0 4px 20px rgba(201,168,76,.35), 0 0 40px rgba(201,168,76,.1);
+  transition: transform .2s, box-shadow .2s;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.25), transparent);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,168,76,.45), 0 0 60px rgba(201,168,76,.15); }
+.btn:hover::before { opacity: 1; }
+.btn:active { transform: translateY(0); }
+
+/* Shimmer sweep on btn */
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+  transform: skewX(-20deg);
+  animation: shimmer 3s 2s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%   { left: -100%; }
+  50%,100% { left: 150%; }
+}
+
+.note {
+  font-size: .72rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.note strong { color: var(--muted2); }
+
+/* ─── Progress indicator ─── */
+.progress-wrap {
+  max-width: 920px;
+  margin: 0 auto 16px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+  animation: fadeUp .8s .45s cubic-bezier(.22,1,.36,1) both;
+}
+.progress-bar {
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  border-radius: 2px;
+  transition: width .4s cubic-bezier(.22,1,.36,1);
+  box-shadow: 0 0 8px rgba(201,168,76,.5);
+}
+.progress-label {
+  font-size: .65rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+  display: flex;
+  justify-content: space-between;
+}
+.progress-label span { color: var(--gold); }
+
+/* ─── Footer ─── */
+footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 24px;
+  color: var(--muted);
+  font-size: .72rem;
+  border-top: 1px solid var(--border);
+  letter-spacing: .04em;
+}
+footer strong { color: var(--gold); font-weight: 400; }
+
+/* ─── Floating orbs ─── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  animation: orbFloat 12s ease-in-out infinite alternate;
+}
+.orb1 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(201,168,76,.06), transparent 70%);
+  top: -200px; left: -200px;
+}
+.orb2 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(61,127,255,.04), transparent 70%);
+  bottom: -100px; right: -100px;
+  animation-delay: -6s;
+}
+@keyframes orbFloat {
+  from { transform: translate(0,0) scale(1); }
+  to   { transform: translate(40px, 30px) scale(1.1); }
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 700px) {
+  nav { padding: 0 20px; }
+  .nav-links { display: none; }
+  .hero { padding: 56px 24px 40px; }
+  .stats { flex-wrap: wrap; margin: 0 24px 40px; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .field:nth-child(3n) { border-right: 1px solid var(--border); }
+  .field:nth-child(2n) { border-right: none; }
+  .grid .field:nth-last-child(-n+3) { border-bottom: 1px solid var(--border); }
+  .grid .field:nth-last-child(-n+2) { border-bottom: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Floating orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- Navbar -->
+<nav>
+  <div class="logo">Home<span>Val</span></div>
+  <div class="nav-links">
+    <a href="/">Predict</a>
+    <a href="/contact">Contact</a>
+    {% if session.user_name %}
+      <a href="/logout" style="color:var(--muted);">Logout ({{ session.user_name }})</a>
+    {% endif %}
+  </div>
+  <div class="nav-tag">Linear Regression</div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-eyebrow">
+    <span></span>
+    AI-Powered Valuation
+    <span></span>
+  </div>
+  <h1>Predict Your <em>Home's Value</em></h1>
+  <p class="hero-sub">Enter property details below to receive an instant price estimate in Indian Rupees</p>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-val">₹ INR</div>
+    <div class="stat-label">Output Currency</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val">83.5</div>
+    <div class="stat-label">USD/INR Rate</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val">9</div>
+    <div class="stat-label">Parameters</div>
+  </div>
+</div>
+
+<!-- Progress -->
+<div class="progress-wrap">
+  <div class="progress-label">
+    Form Completion
+    <span id="pct">0%</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+</div>
+
+<!-- Form -->
+<div class="form-wrap">
+  <form action="/predict" method="POST" id="mainForm">
+    <div class="card">
+
+      <!-- Section 1 -->
+      <div class="sec-head">
+        <div class="sec-icon">🏠</div>
+        <div class="sec-title">Property Details</div>
+        <div class="sec-line"></div>
+      </div>
+
+      <div class="grid">
+
+        <div class="field">
+          <label>Area (sq ft)</label>
+          <input type="number" name="area" value="1500" min="300" max="6000" required>
+          <div class="hint">Range: 300 – 6,000 sq ft</div>
+        </div>
+
+        <div class="field">
+          <label>Bedrooms</label>
+          <div class="tog">
+            <input type="radio" name="bedrooms" id="b1" value="1"><label for="b1">1</label>
+            <input type="radio" name="bedrooms" id="b2" value="2"><label for="b2">2</label>
+            <input type="radio" name="bedrooms" id="b3" value="3" checked><label for="b3">3</label>
+            <input type="radio" name="bedrooms" id="b4" value="4"><label for="b4">4</label>
+            <input type="radio" name="bedrooms" id="b5" value="5"><label for="b5">5</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Bathrooms</label>
+          <div class="tog">
+            <input type="radio" name="bathrooms" id="ba1" value="1"><label for="ba1">1</label>
+            <input type="radio" name="bathrooms" id="ba2" value="2" checked><label for="ba2">2</label>
+            <input type="radio" name="bathrooms" id="ba3" value="3"><label for="ba3">3</label>
+            <input type="radio" name="bathrooms" id="ba4" value="4"><label for="ba4">4</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Floors</label>
+          <div class="tog">
+            <input type="radio" name="floors" id="f1" value="1" checked><label for="f1">1</label>
+            <input type="radio" name="floors" id="f2" value="2"><label for="f2">2</label>
+            <input type="radio" name="floors" id="f3" value="3"><label for="f3">3</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Property Age (years)</label>
+          <input type="number" name="age" value="10" min="0" max="100" required>
+          <div class="hint">Enter 0 for new construction</div>
+        </div>
+
+        <div class="field">
+          <label>Garage</label>
+          <div class="tog">
+            <input type="radio" name="garage" id="g0" value="0"><label for="g0">None</label>
+            <input type="radio" name="garage" id="g1" value="1" checked><label for="g1">1 Car</label>
+            <input type="radio" name="garage" id="g2" value="2"><label for="g2">2 Cars</label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Section 2 -->
+      <div class="sec-head">
+        <div class="sec-icon">📍</div>
+        <div class="sec-title">Location & Condition</div>
+        <div class="sec-line"></div>
+      </div>
+
+      <div class="grid">
+
+        <div class="field">
+          <label>Location</label>
+          <select name="location">
+            <option value="Urban">🏙️ Urban</option>
+            <option value="Suburban" selected>🌆 Suburban</option>
+            <option value="Rural">🌾 Rural</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Condition</label>
+          <select name="condition">
+            <option value="Poor">⚠️ Poor</option>
+            <option value="Fair">🔧 Fair</option>
+            <option value="Good" selected>✅ Good</option>
+            <option value="Excellent">⭐ Excellent</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Swimming Pool</label>
+          <div class="tog">
+            <input type="radio" name="pool" id="p0" value="0" checked><label for="p0">🚫 No</label>
+            <input type="radio" name="pool" id="p1" value="1"><label for="p1">🏊 Yes</label>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /.card -->
+
+    <!-- Submit bar -->
+    <div class="submit-bar">
+      <button type="submit" class="btn" id="submitBtn">
+        Estimate Price →
+      </button>
+      <div class="note">
+        <strong>Predicted value shown in Indian Rupees (₹)</strong><br>
+        Conversion rate: 1 USD = ₹83.5 &nbsp;·&nbsp; Results are estimates only
+      </div>
+    </div>
+
+  </form>
+</div><!-- /.form-wrap -->
+
+<footer>
+  <strong>HomeVal</strong> &nbsp;©&nbsp; 2025 &nbsp;·&nbsp; For educational purposes only &nbsp;·&nbsp; Powered by Linear Regression
+</footer>
+
+<script>
+/* ─── Progress tracker ─── */
+const form  = document.getElementById('mainForm');
+const fill  = document.getElementById('pfill');
+const pct   = document.getElementById('pct');
+
+const TOTAL_FIELDS = 9; // area, bedrooms, bathrooms, floors, age, garage, location, condition, pool
+
+function calcProgress() {
+  let filled = 0;
+  // number inputs
+  ['area','age'].forEach(n => {
+    if (form.querySelector(`[name="${n}"]`).value) filled++;
+  });
+  // radio groups
+  ['bedrooms','bathrooms','floors','garage','pool'].forEach(n => {
+    if (form.querySelector(`[name="${n}"]:checked`)) filled++;
+  });
+  // selects
+  ['location','condition'].forEach(n => {
+    if (form.querySelector(`[name="${n}"]`).value) filled++;
+  });
+  const p = Math.round((filled / TOTAL_FIELDS) * 100);
+  fill.style.width = p + '%';
+  pct.textContent  = p + '%';
+}
+
+form.addEventListener('change', calcProgress);
+form.addEventListener('input',  calcProgress);
+calcProgress(); // initial
+
+/* ─── Submit loading state ─── */
+form.addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = 'Calculating...';
+  btn.style.opacity = '.75';
+  btn.disabled = true;
+});
+
+/* ─── Stagger field entrance animation ─── */
+const fields = document.querySelectorAll('.field');
+fields.forEach((f, i) => {
+  f.style.opacity    = '0';
+  f.style.transform  = 'translateY(12px)';
+  f.style.transition = `opacity .4s ${.05 * i + .6}s ease, transform .4s ${.05 * i + .6}s cubic-bezier(.22,1,.36,1)`;
+  requestAnimationFrame(() => {
+    f.style.opacity   = '1';
+    f.style.transform = 'translateY(0)';
+  });
+});
+</script>
+
+</body>
+</html>
